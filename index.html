@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tstory.ai Project WBS Dashboard</title>
+  <meta name="description" content="Tstory.ai 프로젝트 인터랙티브 WBS 대시보드 — 광양도서관 파일럿 → 전국도서관대회 → 하반기 서비스 발표회" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- SECTION 01. Executive Header -->
+  <header class="exec-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <h1>Tstory.ai <span>Project WBS</span></h1>
+        <p class="header-sub">광양도서관 파일럿 → 전국도서관대회 → 하반기 서비스 발표회</p>
+      </div>
+      <div class="header-right">
+        <div class="header-meta">
+          <span id="baseDate"></span>
+          <span id="projPeriod"></span>
+        </div>
+        <div class="header-actions">
+          <div class="mode-toggle">
+            <button id="btnModeExec" class="active">대표 보고</button>
+            <button id="btnModeDetail">실무 상세</button>
+          </div>
+          <button id="btnFullscreen" class="btn-ghost" title="전체화면 보기">⛶ 전체화면</button>
+        </div>
+      </div>
+    </div>
+    <!-- 프로젝트 현재 위치 (시간 경과 표시 · 실제 진행률 아님) -->
+    <div class="position-bar">
+      <span class="pos-date">08.25</span>
+      <div class="pos-track">
+        <div id="posFill" class="pos-fill"></div>
+        <div id="posPointer" class="pos-pointer"><span>TODAY</span>▲</div>
+      </div>
+      <span class="pos-date">11.05</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- SECTION 02. Executive Summary -->
+    <section id="summary-section" class="panel order-1">
+      <p class="governing-message">
+        Tstory.ai는 <b>광양도서관 파일럿 검증</b>을 시작으로 <b>10월 고도화</b>,
+        <b>11월 결제 가능한 정식 서비스 완성</b>을 목표로 추진
+      </p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">전체 일정</div>
+          <div class="kpi-value"><span id="kpiDays">0</span><small> DAYS</small></div>
+          <div class="kpi-sub" id="kpiPeriod"></div>
+          <div class="time-track"><div id="timeBar" class="time-fill"></div></div>
+          <div class="kpi-note" id="timeBarLabel"></div>
+        </div>
+        <div class="kpi-card clickable" id="cardTasks">
+          <div class="kpi-label">전체 WBS</div>
+          <div class="kpi-value"><span id="kpiTasks">0</span><small> TASKS</small></div>
+          <div class="kpi-sub" id="kpiPhaseMs"></div>
+          <div class="kpi-note">클릭 시 전체 WBS 보기</div>
+        </div>
+        <div class="kpi-card kpi-next clickable" id="cardNext">
+          <div class="kpi-label">NEXT MILESTONE</div>
+          <div class="kpi-value kpi-next-date" id="kpiNextDate"></div>
+          <div class="kpi-sub kpi-next-title" id="kpiNextTitle"></div>
+          <div class="kpi-dday" id="kpiNextDday"></div>
+        </div>
+        <div class="kpi-card clickable" id="cardStatus">
+          <div class="kpi-label">PROJECT STATUS</div>
+          <div class="kpi-value kpi-status" id="kpiStatus"></div>
+          <div class="kpi-sub" id="kpiStatusSub"></div>
+          <div class="kpi-note" id="kpiStatusDetail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 03. 3-Stage Roadmap -->
+    <section id="roadmap-section" class="panel order-2">
+      <div class="section-head">
+        <h2>3-Stage Roadmap</h2>
+        <span class="section-note">Phase 카드 클릭 시 해당 기간의 WBS만 표시</span>
+      </div>
+      <div id="roadmap" class="roadmap"></div>
+    </section>
+
+    <!-- SECTION 04. Interactive WBS Gantt -->
+    <section id="gantt-section" class="panel order-5">
+      <div class="section-head">
+        <h2>Interactive WBS Gantt</h2>
+        <span class="section-note" id="taskCount"></span>
+      </div>
+      <div class="gantt-controls">
+        <div id="stageFilter" class="seg">
+          <button data-stage="0" class="active">전체</button>
+          <button data-stage="1">Phase 1</button>
+          <button data-stage="2">Phase 2</button>
+          <button data-stage="3">Phase 3</button>
+        </div>
+        <select id="filterOwner"><option value="all">전체 담당</option></select>
+        <select id="filterStatus">
+          <option value="all">전체 상태</option>
+          <option value="in_progress">진행 중</option>
+          <option value="planned">예정</option>
+          <option value="completed">완료</option>
+          <option value="delayed">지연·확인 필요</option>
+          <option value="hold">보류</option>
+        </select>
+        <div class="seg">
+          <button id="btnMonth" class="active">월간</button>
+          <button id="btnWeek">주간</button>
+        </div>
+        <button id="btnToday" class="btn-primary">오늘로 이동</button>
+        <button id="btnResetFilter" class="btn-ghost">필터 초기화</button>
+        <input id="searchBox" type="search" placeholder="작업명 검색" />
+      </div>
+      <div id="ganttScroll" class="gantt-scroll">
+        <div class="gantt-wrap">
+          <div class="g-row header-row">
+            <div class="g-label header-label">Phase · 세부 작업 · 담당<span class="detail-only"> · 기간 · 상태 · 진행률</span></div>
+            <div class="g-header-track">
+              <div id="ganttMonths" class="g-months"></div>
+              <div id="ganttDays" class="g-days"></div>
+            </div>
+          </div>
+          <div id="ganttBody"></div>
+          <div id="ganttTimeline"></div>
+        </div>
+      </div>
+      <p class="gantt-caption">※ 상태는 실제 값 미입력 시 WBS 일정 기준으로 자동 표시되며, 실제 완료 여부와 다를 수 있습니다.</p>
+    </section>
+
+    <!-- 모바일 전용: 상세 일정 보기 버튼 -->
+    <button id="btnShowGantt" class="btn-primary mobile-only order-5">상세 일정 보기</button>
+
+    <!-- SECTION 05. Key Milestones -->
+    <section id="milestone-section" class="panel order-3">
+      <div class="section-head">
+        <h2>Key Milestones</h2>
+        <span class="section-note">마일스톤 클릭 시 해당 일정으로 이동</span>
+      </div>
+      <div id="msTimeline" class="ms-timeline"></div>
+    </section>
+
+    <!-- SECTION 06. Current Focus -->
+    <section id="focus-section" class="panel order-4">
+      <div class="section-head">
+        <h2>Current Focus <span class="now-badge">NOW</span></h2>
+        <span class="section-note">※ 실제 완료 여부가 아닌 WBS 일정 기준</span>
+      </div>
+      <p class="focus-count" id="focusCount"></p>
+      <div id="focusList" class="focus-list"></div>
+    </section>
+
+    <!-- SECTION 07. Risk & Decision -->
+    <section id="risk-section" class="panel order-6">
+      <div class="risk-grid">
+        <div>
+          <div class="section-head"><h2>주요 리스크</h2></div>
+          <div id="riskList" class="risk-list"></div>
+        </div>
+        <div>
+          <div class="section-head"><h2>대표 확인 / 의사결정</h2></div>
+          <div class="decision-panel">
+            <div class="decision-head">
+              <span>DECISION REQUIRED</span>
+              <b id="decisionCount">0</b>
+            </div>
+            <div id="decisionBody"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    TILONSOFT · Tstory.ai Project WBS Dashboard — 기준 자료: Tstory.ai 서비스 기획서 · 광양도서관~Tstory_WBS
+  </footer>
+
+  <!-- 08. Task Detail Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="drawer" class="drawer" aria-label="작업 상세">
+    <div class="drawer-head">
+      <h3 id="drawerTitle"></h3>
+      <button id="drawerClose" aria-label="닫기">×</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
